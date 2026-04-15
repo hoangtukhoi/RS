@@ -22,6 +22,7 @@ class Book(Base):
     average_rating = Column(Float)
     ratings_count = Column(Integer)
     similar_books = Column(String)
+    description = Column(String)
 
 class UserRating(Base):
     __tablename__ = "user_ratings"

@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -10,14 +11,22 @@ import models
 
 from data_loader import get_all_genres
 from recommender import (
-    get_popular_books_by_genres, 
-    get_similar_books, 
-    get_collaborative_filtering_recs
+    get_popular_books_by_genres,
+    get_similar_books,
+    get_collaborative_filtering_recs,
+    init_cache,
+    get_trending_books
 )
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Book Recommendation API (SQL + Auth)")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Load historical_interactions vào RAM khi server khởi động
+    init_cache()
+    yield
+
+app = FastAPI(title="Book Recommendation API (SQL + Auth)", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -114,6 +123,14 @@ def api_cold_start(req: GenreRequest):
     recs = get_popular_books_by_genres(req.genres, page=req.page, limit=req.limit)
     return {"recommendations": recs}
 
+class TrendingRequest(BaseModel):
+    limit: Optional[int] = 20
+
+@app.post("/recommend/trending")
+def api_trending(req: TrendingRequest):
+    recs = get_trending_books(limit=req.limit)
+    return {"recommendations": recs}
+
 @app.get("/recommend/item/{book_id}")
 def api_item_based(book_id: int, db: Session = Depends(get_db)):
     recs = get_similar_books(book_id, top_n=10)
@@ -135,7 +152,8 @@ def api_item_based(book_id: int, db: Session = Depends(get_db)):
         "authors": book.authors,
         "genres": glist,
         "average_rating": book.average_rating,
-        "ratings_count": book.ratings_count
+        "ratings_count": book.ratings_count,
+        "description": book.description
     }
     
     return {

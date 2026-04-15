@@ -16,6 +16,11 @@ export const getColdStartRecs = async (genres, page = 1, limit = 20) => {
   return response.data.recommendations;
 };
 
+export const getTrendingRecs = async (limit = 20) => {
+  const response = await api.post('/recommend/trending', { limit });
+  return response.data.recommendations;
+};
+
 export const getItemRecs = async (bookId) => {
   const response = await api.get(`/recommend/item/${bookId}`);
   return response.data;

@@ -129,6 +129,15 @@ export default function BookDetail() {
               </span>
             )) : null}
           </div>
+          
+          {book.description && (
+            <div className="mt-6">
+              <h4 className="gradient-text mb-2">Description</h4>
+              <p style={{ lineHeight: '1.6', color: 'var(--text-secondary)', textAlign: 'justify' }}>
+                {book.description}
+              </p>
+            </div>
+          )}
         </div>
       </div>
 

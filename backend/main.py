@@ -15,8 +15,7 @@ from recommender import (
     get_similar_books,
     get_collaborative_filtering_recs,
     init_cache,
-    get_trending_books,
-    start_model_preload_background,
+    get_trending_books
 )
 
 Base.metadata.create_all(bind=engine)
@@ -25,7 +24,6 @@ Base.metadata.create_all(bind=engine)
 async def lifespan(app: FastAPI):
     # Load historical_interactions vào RAM khi server khởi động
     init_cache()
-    start_model_preload_background()
     yield
 
 app = FastAPI(title="Book Recommendation API (SQL + Auth)", lifespan=lifespan)

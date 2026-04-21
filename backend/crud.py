@@ -60,8 +60,13 @@ def add_user_rating(db: Session, user_id: int, book_id: int, rating: float):
         
         if current_count > 0:
             new_avg = ((current_avg * current_count) - old_rating + rating) / current_count
-            book.average_rating = new_avg
-            
+        else:
+            new_avg = rating
+        book.average_rating = round(new_avg, 4)
+
+        # Explicitly mark both objects as dirty so SQLAlchemy flushes them
+        db.add(existing_rating)
+        db.add(book)
         db.commit()
         db.refresh(existing_rating)
         return existing_rating
@@ -70,9 +75,11 @@ def add_user_rating(db: Session, user_id: int, book_id: int, rating: float):
     db.add(db_rating)
     
     new_avg = ((current_avg * current_count) + rating) / (current_count + 1)
-    book.average_rating = new_avg
+    book.average_rating = round(new_avg, 4)
     book.ratings_count = current_count + 1
     
+    # Explicitly mark book as dirty
+    db.add(book)
     db.commit()
     db.refresh(db_rating)
     return db_rating

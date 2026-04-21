@@ -22,6 +22,7 @@ export default function Home() {
   useEffect(() => {
     const fetchRecommendations = async () => {
       setLoading(true);
+      setSections([]);
       try {
         const savedGenres = localStorage.getItem('userGenres');
         const userId = localStorage.getItem('user_id');
@@ -39,40 +40,21 @@ export default function Home() {
            setGridBooks(data.books || []);
            setTotalPages(data.total_pages || 1);
         } else {
-           // DISCOVERY MODE -> CAROUSEL MODE
+           // DISCOVERY MODE -> tất cả 3 API chạy song song
+           const [collabData, trendingData, coldData] = await Promise.all([
+             userId ? getCollabRecs(userId, 1, 15).catch(() => null) : Promise.resolve(null),
+             getTrendingRecs(15).catch(() => null),
+             parsedGenres.length > 0 ? getColdStartRecs(parsedGenres, 1, 15).catch(() => null) : Promise.resolve(null),
+           ]);
+
            const newSections = [];
-           
-           // Luồng 1: Cá nhân hoá
-           if (userId) {
-             const collabData = await getCollabRecs(userId, 1, 15);
-             if (collabData && collabData.books && collabData.books.length > 0) {
-                 newSections.push({
-                     title: "✨ Dành Riêng Cho Bạn",
-                     books: collabData.books
-                 });
-             }
-           }
-           
-           // Luồng 2: Trending
-           const trendingData = await getTrendingRecs(15);
-           if (trendingData && trendingData.books && trendingData.books.length > 0) {
-               newSections.push({
-                   title: "🔥 Đang Phổ Biến Nhất",
-                   books: trendingData.books
-               });
-           }
-           
-           // Luồng 3: Cold Start / Mảng sở thích hiện tại
-           if (parsedGenres.length > 0) {
-               const coldData = await getColdStartRecs(parsedGenres, 1, 15);
-               if (coldData && coldData.books && coldData.books.length > 0) {
-                   newSections.push({
-                       title: `🔮 Từ Thể Loại Yêu Thích Của Bạn`,
-                       books: coldData.books
-                   });
-               }
-           }
-           
+           if (collabData?.books?.length > 0)
+             newSections.push({ title: "✨ Dành Riêng Cho Bạn", books: collabData.books });
+           if (trendingData?.books?.length > 0)
+             newSections.push({ title: "🔥 Đang Phổ Biến Nhất", books: trendingData.books });
+           if (coldData?.books?.length > 0)
+             newSections.push({ title: "🔮 Từ Thể Loại Yêu Thích Của Bạn", books: coldData.books });
+
            setSections(newSections);
         }
       } catch (err) {
